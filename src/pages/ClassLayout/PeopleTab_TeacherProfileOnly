@@ -1,0 +1,108 @@
+
+// it only display the name and profile of teacher not all students. 
+
+
+// src/pages/ClassLayout/PeopleTab.jsx
+import { useState, useEffect } from "react";
+import InviteModal from "../../components/InviteModal";
+import axios from "axios";
+
+export default function PeopleTab({ classId, cls, user }) {
+  const [people, setPeople] = useState({ teacher: null, students: [] });
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteRole, setInviteRole] = useState("teacher");
+
+  // Fetch class people
+  const fetchPeople = async () => {
+    try {
+      const response = await axios.get(`/api/class/${classId}/people`);
+      setPeople({
+        teacher: response.data.teacher || {
+          _id: null,
+          fullName: cls.teacherName || "Unknown Teacher",
+          profileImage: cls.teacherAvatar || "/default-avatar.png",
+        },
+        students: response.data.students || [],
+      });
+    } catch (err) {
+      console.error("Error fetching people:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchPeople();
+  }, [classId]);
+
+  return (
+    <div>
+      {/* Teacher Section */}
+      <div className="flex justify-between items-center mb-2">
+        <h3 className="font-bold">Teacher</h3>
+        <button
+          onClick={() => {
+            setInviteRole("teacher");
+            setShowInviteModal(true);
+          }}
+          className="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition text-sm"
+        >
+          Invite Teacher
+        </button>
+      </div>
+      <div className="border-b mb-4 pb-4 flex items-center gap-3">
+        <img
+          src={
+            people.teacher?.profileImage
+              ? `http://localhost:5000${people.teacher.profileImage}`
+              : "/default-avatar.png"
+          }
+          alt={people.teacher?.fullName || "Teacher"}
+          className="w-12 h-12 rounded-full object-cover"
+        />
+        <p>{people.teacher?.fullName || "Unknown Teacher"}</p>
+      </div>
+
+      {/* Students Section */}
+      <div className="flex justify-between items-center mt-6 mb-2">
+        <h3 className="font-bold">Students</h3>
+        <button
+          onClick={() => {
+            setInviteRole("student");
+            setShowInviteModal(true);
+          }}
+          className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 transition text-sm"
+        >
+          Invite Student
+        </button>
+      </div>
+
+      {people.students && people.students.length > 0 ? (
+        people.students.map((student) => (
+          <div
+            key={student._id}
+            className="border-b mb-4 pb-4 flex items-center gap-3"
+          >
+            <img
+              src={student.profileImage ? `http://localhost:5000${student.profileImage}` : "/default-avatar.png"}
+              alt={student.fullName || "Student"}
+              className="w-12 h-12 rounded-full object-cover"
+            />
+            <p>{student.fullName || "Unnamed Student"}</p>
+          </div>
+        ))
+      ) : (
+        <p className="text-gray-500">No students yet.</p>
+      )}
+
+      {/* Invite Modal */}
+      {showInviteModal && (
+        <InviteModal
+          show={showInviteModal}
+          classId={cls._id}
+          userRole={inviteRole}
+          onClose={() => setShowInviteModal(false)}
+          onInviteSent={fetchPeople} // refresh list after sending invite
+        />
+      )}
+    </div>
+  );
+}
